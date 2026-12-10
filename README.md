@@ -254,20 +254,169 @@ Content-Type: application/json
 
 ---
 
+### 13. Atualização de chamado
+
+**Requisição**
+
+```bash
+curl -i -X PUT http://localhost:8080/chamados/11 \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Mouse sem fio quebrado","solicitante":"Maria","setor":"TI","prioridade":"MEDIA","status":"EM_ANDAMENTO"}'
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+
+{"id":11,"titulo":"Mouse sem fio quebrado","solicitante":"Maria","setor":"TI","prioridade":"MEDIA","status":"EM_ANDAMENTO"}
+```
+
+**Explicação:** A API busca o chamado 11 (criado no teste 3), altera título, prioridade e status e salva. O `id` continua 11 e a resposta 200 traz os dados atualizados.
+
+---
+
+### 14. Verificação da atualização
+
+**Requisição**
+
+```bash
+curl -i http://localhost:8080/chamados/resumo
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+
+{"abertos": 5,"emAndamento": 3,"resolvidos": 3,"total": 11}
+```
+
+**Explicação:** Comparado ao teste 5, um chamado saiu de `ABERTO` para `EM_ANDAMENTO` e o total continua 11. Isso mostra que o `PUT` modificou o registro existente, sem criar outro.
+
+---
+
+### 15. Atualização de ID inexistente
+
+**Requisição**
+
+```bash
+curl -i -X PUT http://localhost:8080/chamados/67 \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Teste","solicitante":"Maria","setor":"TI","prioridade":"BAIXA","status":"ABERTO"}'
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 404
+Content-Type: application/json
+
+[]
+```
+
+**Explicação:** Não existe chamado com o ID 67, então a API retorna 404 e nada é criado nem alterado.
+
+---
+
+### 16. Exclusão de chamado
+
+**Requisição**
+
+```bash
+curl -i -X DELETE http://localhost:8080/chamados/11
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 204
+```
+
+**Explicação:** O chamado 11 é removido do banco. O código 204 indica que a exclusão foi realizada e que não há corpo na resposta.
+
+---
+
+### 17. Verificação da exclusão
+
+**Requisição**
+
+```bash
+curl -i http://localhost:8080/chamados/11
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 404
+Content-Type: application/json
+
+[]
+```
+
+**Explicação:** Após a exclusão, consultar o ID 11 retorna 404, confirmando que o chamado foi removido do banco.
+
+---
+
+### 18. Exclusão de ID inexistente
+
+**Requisição**
+
+```bash
+curl -i -X DELETE http://localhost:8080/chamados/11
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 404
+Content-Type: application/json
+
+[]
+```
+
+**Explicação:** O chamado 11 já foi excluído, então uma nova tentativa de exclusão retorna 404.
+
+---
+
 ## Análise técnica
 
-### Como o Spring Boot recebe e processa requisições HTTP
+## Alterações em relação ao Trabalho 01
 
-O Spring Boot inicia um servidor web (Tomcat), que fica escutando na porta desejada, frequentemente 8080. Quando chega uma requisição, é consultado os mapeamentos (`@GetMapping`, `@PostMapping`, `@RequestMapping`) para descobrir qual método do controller atende aquele verbo e aquele caminho, por exemplo `GET /chamados/4`. Em seguida prepara os argumentos do método (valor do `@PathVariable`, parâmetros de `@RequestParam`, corpo do `@RequestBody`), executa o método e, com o valor retornado, monta a resposta HTTP com o possível corpo de retorno.
+- **Armazenamento:** a lista `ArrayList` que ficava dentro do controller foi removida. Os chamados agora são gravados em uma tabela do PostgreSQL.
+- **Modelo:** `Chamado` deixou de ser um `record` e passou a ser uma classe anotada com `@Entity`, com getters e setters. O `id` não é mais controlado por um contador no controller: é gerado pelo banco (`@GeneratedValue(strategy = GenerationType.IDENTITY)`).
+- **Repository:** foi criado o `ChamadoRepository`, que o controller recebe por injeção no construtor e usa em todas as operações.
+- **Dados iniciais:** os 10 chamados fictícios, antes declarados na própria lista, passaram para a classe `DadosIniciais`, que os insere no banco apenas se a tabela estiver vazia.
+- **DTOs:** o `POST` e o `PUT` recebem `ChamadoEntradaDTO`, e todas as respostas com chamados usam `ChamadoSaidaDTO`. O JSON dos endpoints do Trabalho 01 foi preservado.
+- **Novos endpoints:** `PUT /chamados/{id}` e `DELETE /chamados/{id}`.
+- **Erros 404:** a busca de um chamado inexistente passou a ser feita pelo método `obter(id)`, que lança um `ResponseStatusException` com 404 e é usado na consulta por ID, na atualização e na exclusão.
+- **Filtros, busca e resumo:** os laços `for` sobre a lista foram substituídos por métodos do repository (`findBySetorIgnoreCase`, `findByPrioridade`, `findByTituloContainingIgnoreCase`, `findByPrioridadeAndStatusNot` e `countByStatus`).
+- **Configuração:** o `pom.xml` ganhou as dependências `spring-boot-starter-data-jpa` e o driver `postgresql`, e o `application.properties` passou a conter os dados de conexão com o banco.
 
-### Função do Controller
+## Como o Spring Data JPA e o Repository substituíram a lista em memória
 
-O `ChamadoController` é a camada que expõe a API, ele define as rotas, recebe os dados da requisição, executa a lógica de cada método (neste projeto, as consultas e filtros sobre a lista em memória e o cadastro) e devolve o resultado, juntamente ao status HTTP referente.
+No Trabalho 01, o controller guardava os chamados em uma lista e percorria essa lista para filtrar, buscar e contar. Agora o acesso aos dados é feito pelo `ChamadoRepository`, uma interface que estende `JpaRepository<Chamado, Integer>`.
 
-### Conversão entre objetos Java e JSON
+Essa interface não tem implementação escrita pela equipe: o Spring Data JPA cria a implementação automaticamente quando a aplicação inicia. Ao estender `JpaRepository`, o repository já herda operações prontas, como `findAll`, `findById`, `save`, `delete` e `count`, que fazem o papel de listar, consultar, cadastrar/atualizar, excluir e contar.
 
-A conversão é feita pelo Jackson, biblioteca que o Spring Boot inclui e configura por padrão, por meio dos `HttpMessageConverter`. Na entrada, o `@RequestBody` faz o Jackson ler o JSON recebido e criar um objeto `Chamado`, associando cada campo pelo nome, textos como `"ALTA"` viram o enum `Prioridade.ALTA`, e valores inválidos geram erro 400. Na saída, o objeto ou a lista retornados pelo método (como `Chamado`, `List<Chamado>` ou `ResumoChamados`) são transformados em JSON (serialização) e enviados com `Content-Type: application/json`. Como `Chamado` e `ResumoChamados` são `records`, o Jackson usa os nomes dos componentes do record como nomes dos campos do JSON.
+Para as consultas específicas, basta declarar métodos cujo nome descreve a busca, e o Spring Data gera a consulta SQL a partir do nome:
 
-### Por que os chamados cadastrados não permanecem após reiniciar a aplicação
+| Método do repository | O que faz |
+|---|---|
+| `findBySetorIgnoreCase(setor)` | chamados do setor, sem diferenciar maiúsculas |
+| `findByPrioridade(prioridade)` | chamados da prioridade informada |
+| `findByTituloContainingIgnoreCase(titulo)` | títulos que contêm o texto, sem diferenciar maiúsculas |
+| `findByPrioridadeAndStatusNot(prioridade, status)` | prioridade informada e status diferente do informado (usado nos críticos) |
+| `countByStatus(status)` | quantidade de chamados de um status (usado no resumo) |
 
-Os chamados ficam em uma lista (`ArrayList`) que é um atributo do controller, ou seja, existe apenas na memória RAM da JVM enquanto a aplicação está rodando. Não há banco de dados nem arquivo (por exemplo, JSON) onde os dados sejam gravados.
+O controller não escreve SQL nem percorre coleções: chama o repository e converte as entidades retornadas em `ChamadoSaidaDTO`.
+
+## Como funciona a persistência no PostgreSQL
+
+A entidade `Chamado` é mapeada para a tabela `chamado`, onde cada atributo vira uma coluna. As colunas `prioridade` e `status` são gravadas como texto (`@Enumerated(EnumType.STRING)`), por exemplo `ALTA` e `EM_ANDAMENTO`.
+
+A conexão é configurada no `application.properties` (URL, usuário e senha do banco). O Spring Data JPA, usando o Hibernate como implementação do JPA, converte cada chamada do repository em comandos SQL (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) e os envia ao PostgreSQL por meio do driver JDBC. Com `spring.jpa.show-sql=true`, esses comandos aparecem no console. Com `spring.jpa.hibernate.ddl-auto=update`, o Hibernate cria a tabela se ela não existir.
+
+Os dados ficam armazenados pelo próprio PostgreSQL, em disco, e não na memória da aplicação. Por isso, ao reiniciar a aplicação, a tabela e os chamados continuam no banco e são lidos novamente. Os 10 chamados iniciais não são duplicados, porque `DadosIniciais` só os insere quando `count()` indica que a tabela está vazia.
