@@ -381,9 +381,80 @@ Content-Type: application/json
 
 ---
 
+## Demonstração de persistência
+
+### 1. Cdastro de chamado (antes de reiniciar)
+
+**Requisição**
+
+```bash
+curl -i -X POST http://localhost:8080/chamados \
+  -H "Content-Type: application/json" \
+  -d '{"titulo":"Monitor sem imagem","solicitante":"Paulo","setor":"TI","prioridade":"MEDIA","status":"ABERTO"}'
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 201
+Content-Type: application/json
+
+{"id":12,"titulo":"Monitor sem imagem","solicitante":"Paulo","setor":"TI","prioridade":"MEDIA","status":"ABERTO"}
+```
+
+**Explicação:** A API cadastra o chamado e retorna 201. O banco gera o ID 12: o ID 11, do chamado excluído no teste 16, não é reaproveitado.
+
+---
+
+### 2. Encerre a aplicação (`Ctrl+C`) e a inicie novamente (`./mvnw spring-boot:run`) mantendo o PostgreSQL ligado.
+
+---
+
+### 3. Consulta após reiniciar a aplicação
+
+**Requisição**
+
+```bash
+curl -i http://localhost:8080/chamados/12
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+
+{"id":12,"titulo":"Monitor sem imagem","solicitante":"Paulo","setor":"TI","prioridade":"MEDIA","status":"ABERTO"}
+```
+
+**Explicação:** Mesmo depois de a aplicação ter sido reiniciada, o chamado 12 continua disponível. Os dados estão gravados no PostgreSQL, e não na memória da aplicação, como acontecia no Trabalho 01.
+
+---
+
+### 4. Resumo após reiniciar a aplicação
+
+**Requisição**
+
+```bash
+curl -i http://localhost:8080/chamados/resumo
+```
+
+**Resposta**
+
+```http
+HTTP/1.1 200
+Content-Type: application/json
+
+{"abertos": 6,"emAndamento": 2,"resolvidos": 3,"total": 11}
+```
+
+**Explicação:** O total é 11: os 10 chamados iniciais, menos o chamado 11 excluído, mais o chamado 12 cadastrado. Os chamados iniciais não foram duplicados na reinicialização, porque a classe `DadosIniciais` só os insere quando a tabela está vazia.
+
+---
+
 ## Análise técnica
 
-## Alterações em relação ao Trabalho 01
+## Quais alterações foram realizadas em relação ao Trabalho 01
 
 - **Armazenamento:** a lista `ArrayList` que ficava dentro do controller foi removida. Os chamados agora são gravados em uma tabela do PostgreSQL.
 - **Modelo:** `Chamado` deixou de ser um `record` e passou a ser uma classe anotada com `@Entity`, com getters e setters. O `id` não é mais controlado por um contador no controller: é gerado pelo banco (`@GeneratedValue(strategy = GenerationType.IDENTITY)`).
@@ -395,7 +466,7 @@ Content-Type: application/json
 - **Filtros, busca e resumo:** os laços `for` sobre a lista foram substituídos por métodos do repository (`findBySetorIgnoreCase`, `findByPrioridade`, `findByTituloContainingIgnoreCase`, `findByPrioridadeAndStatusNot` e `countByStatus`).
 - **Configuração:** o `pom.xml` ganhou as dependências `spring-boot-starter-data-jpa` e o driver `postgresql`, e o `application.properties` passou a conter os dados de conexão com o banco.
 
-## Como o Spring Data JPA e o Repository substituíram a lista em memória
+## Como o Spring Data JPA e o Repository substituíram o armazenamento em memória
 
 No Trabalho 01, o controller guardava os chamados em uma lista e percorria essa lista para filtrar, buscar e contar. Agora o acesso aos dados é feito pelo `ChamadoRepository`, uma interface que estende `JpaRepository<Chamado, Integer>`.
 
@@ -413,10 +484,76 @@ Para as consultas específicas, basta declarar métodos cujo nome descreve a bus
 
 O controller não escreve SQL nem percorre coleções: chama o repository e converte as entidades retornadas em `ChamadoSaidaDTO`.
 
-## Como funciona a persistência no PostgreSQL
+## Como funciona a persistência dos chamados no PostgreSQL
 
 A entidade `Chamado` é mapeada para a tabela `chamado`, onde cada atributo vira uma coluna. As colunas `prioridade` e `status` são gravadas como texto (`@Enumerated(EnumType.STRING)`), por exemplo `ALTA` e `EM_ANDAMENTO`.
 
 A conexão é configurada no `application.properties` (URL, usuário e senha do banco). O Spring Data JPA, usando o Hibernate como implementação do JPA, converte cada chamada do repository em comandos SQL (`INSERT`, `SELECT`, `UPDATE`, `DELETE`) e os envia ao PostgreSQL por meio do driver JDBC. Com `spring.jpa.show-sql=true`, esses comandos aparecem no console. Com `spring.jpa.hibernate.ddl-auto=update`, o Hibernate cria a tabela se ela não existir.
 
 Os dados ficam armazenados pelo próprio PostgreSQL, em disco, e não na memória da aplicação. Por isso, ao reiniciar a aplicação, a tabela e os chamados continuam no banco e são lidos novamente. Os 10 chamados iniciais não são duplicados, porque `DadosIniciais` só os insere quando `count()` indica que a tabela está vazia.
+
+## Qual é a diferença entre entidade JPA e DTO
+
+A **entidade** (`Chamado`) é a classe mapeada para a tabela do banco: tem as anotações JPA (`@Entity`, `@Id`, `@GeneratedValue`, `@Enumerated`) e representa como o dado é armazenado. O **DTO** (Data Transfer Object) é o objeto que trafega pela API, ou seja, define o formato do JSON que entra e sai.
+
+O projeto usa dois DTOs:
+
+- `ChamadoEntradaDTO`: usado no `POST` e no `PUT`. Tem título, solicitante, setor, prioridade e status, mas **não tem o `id`**, então o cliente não consegue escolher nem alterar o identificador, que é sempre gerado pelo banco.
+- `ChamadoSaidaDTO`: usado nas respostas. Inclui o `id` e é criado a partir da entidade pelo método `de(...)`.
+
+Separar os dois evita expor a classe de persistência diretamente na API: a estrutura do banco pode mudar sem quebrar o JSON usado pelos clientes, e a API controla exatamente quais campos recebe e devolve. O controller converte entre as duas representações: DTO de entrada para entidade antes de salvar, e entidade para DTO de saída antes de responder.
+
+## Como funcionam as operações de atualização e exclusão
+
+**Atualização (`PUT /chamados/{id}`):** o controller busca o chamado pelo ID com o método `obter(id)`. Se ele não existir, a API responde **404**. Se existir, os campos da entidade são alterados com os setters, usando os valores do `ChamadoEntradaDTO`, e `save(...)` é chamado. Como a entidade já possui um `id`, o JPA executa um `UPDATE` no registro existente, sem criar outro. A API responde **200** com o chamado atualizado.
+
+**Exclusão (`DELETE /chamados/{id}`):** o controller também busca o chamado pelo ID (404 se não existir) e chama `delete(...)` do repository, que executa um `DELETE` no banco. A resposta é **204**, sem corpo. Depois disso, consultar o mesmo ID retorna 404.
+
+## Como configurar e executar a aplicação e o banco de dados
+
+**Pré-requisitos:** Java 21 ou superior e um PostgreSQL acessível na porta 5433 (a configurada no projeto). O jeito mais simples é usar Docker.
+
+**1. Subir o banco de dados**
+
+Com Docker, um único comando cria o PostgreSQL, o usuário, a senha e o banco:
+
+```bash
+docker run --name pg-chamados -e POSTGRES_USER=chamados -e POSTGRES_PASSWORD=chamados -e POSTGRES_DB=chamados -p 5433:5432 -d postgres:16
+```
+
+Para recriar o banco do zero (apaga todos os dados):
+
+```bash
+docker rm -f pg-chamados
+```
+
+e rode o `docker run` de novo.
+
+Sem Docker, com um PostgreSQL já instalado, crie o usuário e o banco no `psql`, como administrador:
+
+```sql
+CREATE USER chamados WITH PASSWORD 'chamados';
+CREATE DATABASE chamados OWNER chamados;
+```
+
+**2. Conferir a conexão**
+
+Os dados de conexão ficam em `src/main/resources/application.properties`:
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5433/chamados
+spring.datasource.username=chamados
+spring.datasource.password=chamados
+spring.jpa.hibernate.ddl-auto=update
+```
+
+Se o seu PostgreSQL usa outra porta (por exemplo, a padrão 5432), altere o número da porta na URL.
+
+**3. Executar a aplicação**
+
+```bash
+./mvnw spring-boot:run        # Linux/Mac
+mvnw.cmd spring-boot:run      # Windows
+```
+
+Na primeira execução, o Hibernate cria a tabela `chamado` automaticamente (`ddl-auto=update`) e a classe `DadosIniciais` insere os 10 chamados fictícios, mas somente se a tabela estiver vazia. Nas execuções seguintes os dados existentes são mantidos. A API fica disponível em `http://localhost:8080`.
