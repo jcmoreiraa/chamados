@@ -15,6 +15,8 @@ curl -i http://localhost:8080/chamados/4
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 131
+Date: Thu, 10 Dec 2026 21:50:19 GMT
 
 {"id":4,"titulo":"Computador fora da tomada","solicitante":"Diego Reis","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"}
 ```
@@ -35,7 +37,11 @@ curl -i http://localhost:8080/chamados/67
 
 ```http
 HTTP/1.1 404
-Content-Length: 0
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 10 Dec 2026 21:50:50 GMT
+
+{"timestamp":"2026-12-10T21:58:16.225Z","status":404,"error":"Not Found","message":"Chamado não encontrado","path":"/chamados/67"}
 ```
 
 **Explicação:** Nenhum chamado possui esse ID, por isso o retorno 404 da requisição.
@@ -57,6 +63,8 @@ curl -i -X POST http://localhost:8080/chamados \
 ```http
 HTTP/1.1 201
 Content-Type: application/json
+Content-Length: 109
+Date: Thu, 10 Dec 2026 21:58:58 GMT
 
 {"id":11,"titulo":"Mouse quebrado","solicitante":"Maria","setor":"TI","prioridade":"BAIXA","status":"ABERTO"}
 ```
@@ -78,6 +86,8 @@ curl -i http://localhost:8080/chamados/11
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 109
+Date: Thu, 10 Dec 2026 21:59:44 GMT
 
 {"id":11,"titulo":"Mouse quebrado","solicitante":"Maria","setor":"TI","prioridade":"BAIXA","status":"ABERTO"}
 ```
@@ -99,6 +109,8 @@ curl -i http://localhost:8080/chamados/resumo
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 55
+Date: Thu, 10 Dec 2026 22:00:07 GMT
 
 {"abertos": 6,"emAndamento": 2,"resolvidos": 3,"total": 11}
 ```
@@ -120,6 +132,8 @@ curl -i http://localhost:8080/chamados
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 1366
+Date: Thu, 10 Dec 2026 22:00:37 GMT
 
 [{"id":1,"titulo":"Impressora não imprime","solicitante":"Ana Souza","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":2,"titulo":"Sem acesso à rede","solicitante":"Bruno Lima","setor":"RH","prioridade":"ALTA","status":"EM_ANDAMENTO"},{"id":3,"titulo":"Troca de senha","solicitante":"Carla Dias","setor":"Comercial","prioridade":"BAIXA","status":"RESOLVIDO"},{"id":4,"titulo":"Computador fora da tomada","solicitante":"Diego Reis","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":5,"titulo":"Conta bloqueada","solicitante":"Elisa Prado","setor":"Jurídico","prioridade":"ALTA","status":"RESOLVIDO"},{"id":6,"titulo":"Impressora sem toner","solicitante":"Fábio Melo","setor":"RH","prioridade":"BAIXA","status":"ABERTO"},{"id":7,"titulo":"Wi-Fi instável","solicitante":"Gabi Nunes","setor":"Marketing","prioridade":"MEDIA","status":"EM_ANDAMENTO"},{"id":8,"titulo":"Notebook não liga","solicitante":"Hugo Alves","setor":"Comercial","prioridade":"ALTA","status":"ABERTO"},{"id":9,"titulo":"Criar conta de acesso","solicitante":"Iara Costa","setor":"Marketing","prioridade":"MEDIA","status":"RESOLVIDO"},{"id":10,"titulo":"VPN não conecta","solicitante":"João Pires","setor":"TI","prioridade":"MEDIA","status":"ABERTO"},{"id":11,"titulo":"Mouse quebrado","solicitante":"Maria","setor":"TI","prioridade":"BAIXA","status":"ABERTO"}]
 ```
@@ -141,6 +155,8 @@ curl -i "http://localhost:8080/chamados/setor?nome=financeiro"
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 262
+Date: Thu, 10 Dec 2026 22:01:04 GMT
 
 [{"id":1,"titulo":"Impressora não imprime","solicitante":"Ana Souza","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":4,"titulo":"Computador fora da tomada","solicitante":"Diego Reis","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"}]
 ```
@@ -162,6 +178,8 @@ curl -i "http://localhost:8080/chamados/prioridade?nivel=alta"
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 634
+Date: Thu, 10 Dec 2026 22:01:37 GMT
 
 [{"id":1,"titulo":"Impressora não imprime","solicitante":"Ana Souza","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":2,"titulo":"Sem acesso à rede","solicitante":"Bruno Lima","setor":"RH","prioridade":"ALTA","status":"EM_ANDAMENTO"},{"id":4,"titulo":"Computador fora da tomada","solicitante":"Diego Reis","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":5,"titulo":"Conta bloqueada","solicitante":"Elisa Prado","setor":"Jurídico","prioridade":"ALTA","status":"RESOLVIDO"},{"id":8,"titulo":"Notebook não liga","solicitante":"Hugo Alves","setor":"Comercial","prioridade":"ALTA","status":"ABERTO"}]
 ```
@@ -183,6 +201,8 @@ curl -i "http://localhost:8080/chamados/busca?texto=IMPRESSORA"
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 251
+Date: Thu, 10 Dec 2026 22:02:06 GMT
 
 [{"id":1,"titulo":"Impressora não imprime","solicitante":"Ana Souza","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":6,"titulo":"Impressora sem toner","solicitante":"Fábio Melo","setor":"RH","prioridade":"BAIXA","status":"ABERTO"}]
 ```
@@ -204,6 +224,8 @@ curl -i http://localhost:8080/chamados/criticos
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 509
+Date: Thu, 10 Dec 2026 22:03:16 GMT
 
 [{"id":1,"titulo":"Impressora não imprime","solicitante":"Ana Souza","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":2,"titulo":"Sem acesso à rede","solicitante":"Bruno Lima","setor":"RH","prioridade":"ALTA","status":"EM_ANDAMENTO"},{"id":4,"titulo":"Computador fora da tomada","solicitante":"Diego Reis","setor":"Financeiro","prioridade":"ALTA","status":"ABERTO"},{"id":8,"titulo":"Notebook não liga","solicitante":"Hugo Alves","setor":"Comercial","prioridade":"ALTA","status":"ABERTO"}]
 ```
@@ -225,8 +247,7 @@ curl -i "http://localhost:8080/chamados/setor?nome=logistica"
 ```http
 HTTP/1.1 200
 Content-Type: application/json
-
-[]
+Content-Length: 2
 ```
 
 **Explicação:** Nenhum chamado pertence ao setor Logística, então a API retorna 200 com lista vazia.
@@ -246,8 +267,8 @@ curl -i "http://localhost:8080/chamados/busca?texto=teclado"
 ```http
 HTTP/1.1 200
 Content-Type: application/json
-
-[]
+Content-Length: 2
+Date: Thu, 10 Dec 2026 22:04:36 GMT
 ```
 
 **Explicação:** Nenhum título contém "teclado", então a API retorna 200 com lista vazia.
@@ -269,6 +290,8 @@ curl -i -X PUT http://localhost:8080/chamados/11 \
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 123
+Date: Thu, 10 Dec 2026 22:05:05 GMT
 
 {"id":11,"titulo":"Mouse sem fio quebrado","solicitante":"Maria","setor":"TI","prioridade":"MEDIA","status":"EM_ANDAMENTO"}
 ```
@@ -290,6 +313,8 @@ curl -i http://localhost:8080/chamados/resumo
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 55
+Date: Thu, 10 Dec 2026 22:05:28 GMT
 
 {"abertos": 5,"emAndamento": 3,"resolvidos": 3,"total": 11}
 ```
@@ -313,8 +338,10 @@ curl -i -X PUT http://localhost:8080/chamados/67 \
 ```http
 HTTP/1.1 404
 Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 10 Dec 2026 22:05:50 GMT
 
-[]
+{"timestamp":"2026-12-10T22:05:50.168Z","status":404,"error":"Not Found","message":"Chamado não encontrado","path":"/chamados/67"}
 ```
 
 **Explicação:** Não existe chamado com o ID 67, então a API retorna 404 e nada é criado nem alterado.
@@ -333,6 +360,7 @@ curl -i -X DELETE http://localhost:8080/chamados/11
 
 ```http
 HTTP/1.1 204
+Date: Thu, 10 Dec 2026 22:07:36 GMT
 ```
 
 **Explicação:** O chamado 11 é removido do banco. O código 204 indica que a exclusão foi realizada e que não há corpo na resposta.
@@ -352,8 +380,10 @@ curl -i http://localhost:8080/chamados/11
 ```http
 HTTP/1.1 404
 Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 10 Dec 2026 22:07:56 GMT
 
-[]
+{"timestamp":"2026-12-10T22:07:56.653Z","status":404,"error":"Not Found","message":"Chamado não encontrado","path":"/chamados/11"}
 ```
 
 **Explicação:** Após a exclusão, consultar o ID 11 retorna 404, confirmando que o chamado foi removido do banco.
@@ -373,8 +403,10 @@ curl -i -X DELETE http://localhost:8080/chamados/11
 ```http
 HTTP/1.1 404
 Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 10 Dec 2026 22:08:19 GMT
 
-[]
+{"timestamp":"2026-12-10T22:08:19.388Z","status":404,"error":"Not Found","message":"Chamado não encontrado","path":"/chamados/11"}
 ```
 
 **Explicação:** O chamado 11 já foi excluído, então uma nova tentativa de exclusão retorna 404.
@@ -398,6 +430,8 @@ curl -i -X POST http://localhost:8080/chamados \
 ```http
 HTTP/1.1 201
 Content-Type: application/json
+Content-Length: 113
+Date: Thu, 10 Dec 2026 22:08:52 GMT
 
 {"id":12,"titulo":"Monitor sem imagem","solicitante":"Paulo","setor":"TI","prioridade":"MEDIA","status":"ABERTO"}
 ```
@@ -423,6 +457,8 @@ curl -i http://localhost:8080/chamados/12
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 113
+Date: Thu, 10 Dec 2026 22:10:25 GMT
 
 {"id":12,"titulo":"Monitor sem imagem","solicitante":"Paulo","setor":"TI","prioridade":"MEDIA","status":"ABERTO"}
 ```
@@ -444,6 +480,8 @@ curl -i http://localhost:8080/chamados/resumo
 ```http
 HTTP/1.1 200
 Content-Type: application/json
+Content-Length: 55
+Date: Thu, 10 Dec 2026 22:10:41 GMT
 
 {"abertos": 6,"emAndamento": 2,"resolvidos": 3,"total": 11}
 ```
