@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import br.com.suporte.chamados.model.Chamado;
 import br.com.suporte.chamados.model.Prioridade;
@@ -102,5 +104,22 @@ public List<ChamadoSaidaDTO> listarCriticos() {
     return chamadoRepository.findByPrioridadeAndStatusNot(Prioridade.ALTA, Status.RESOLVIDO).stream()
             .map(ChamadoSaidaDTO::de)
             .toList();
+}
+
+@PutMapping("/{id}")
+public ChamadoSaidaDTO atualizarChamado(@PathVariable Integer id, @RequestBody ChamadoEntradaDTO dados) {
+    Chamado chamado = obter(id);
+    chamado.setTitulo(dados.titulo());
+    chamado.setSolicitante(dados.solicitante());
+    chamado.setSetor(dados.setor());
+    chamado.setPrioridade(dados.prioridade());
+    chamado.setStatus(dados.status());
+    return ChamadoSaidaDTO.de(chamadoRepository.save(chamado));
+}
+
+@DeleteMapping("/{id}")
+public ResponseEntity<Void> excluirChamado(@PathVariable Integer id) {
+    chamadoRepository.delete(obter(id));
+    return ResponseEntity.noContent().build();
 }
 }
